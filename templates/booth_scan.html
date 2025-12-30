@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Booth Scan</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111111;
+      --muted: #666666;
+      --border: #eaeaea;
+      --btn: #111111;
+      --btnfg: #ffffff;
+      --danger: #b00020;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: 18px 18px calc(120px + env(safe-area-inset-bottom));
+      display: grid;
+      place-items: center;
+    }
+
+    .center {
+      width: min(520px, 100%);
+      text-align: center;
+    }
+
+    .emoji {
+      font-size: 54px;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0 0 10px 0;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--fg);
+      padding: 12px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button.primary {
+      background: var(--btn);
+      color: var(--btnfg);
+      border-color: var(--btn);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .topActions {
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .previewWrap {
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    img.preview {
+      width: min(520px, 100%);
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fafafa;
+    }
+
+    .miniActions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Bottom bar with big Send button */
+    .bottomBar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+
+    .sendBtn {
+      width: min(560px, 100%);
+      height: 58px;
+      border-radius: 18px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    /* Full-screen camera modal */
+    .camModal {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 9999;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .camTop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .camTop button {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 12px;
+      line-height: 1;
+    }
+
+    .camView {
+      overflow: hidden;
+      background: #000;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      display: block;
+    }
+
+    .camBottom {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .side {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .side.right { justify-content: flex-end; }
+
+    .capture {
+      width: 74px;
+      height: 74px;
+      border-radius: 999px;
+      border: 4px solid #fff;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      justify-self: center;
+      padding: 0;
+    }
+    .capture::after {
+      content: "";
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      background: #fff;
+      display: block;
+    }
+    .capture:active::after { transform: scale(0.96); }
+
+    canvas { display: none; }
+
+    /* Minimal “sent” overlay */
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(94px + env(safe-area-inset-bottom));
+      background: #111;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+      z-index: 99999;
+    }
+
+    /* Hidden file input (fallback) */
+    input[type="file"] { display: none; }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+
+    <!-- WAIT SCREEN -->
+    <div id="waitScreen" class="center hidden">
+      <div class="emoji">😏🖐️</div>
+      <h1>Wait your turn</h1>
+      <p id="waitReason">This booth is currently in use.</p>
+      <div class="topActions">
+        <button id="recheckBtn" class="primary">Recheck</button>
+      </div>
+    </div>
+
+    <!-- SCAN SCREEN -->
+    <div id="scanScreen" class="center hidden">
+      <div class="emoji">📄</div>
+      <h1>Scan document</h1>
+      <p>Open the camera, capture the document, then send.</p>
+
+      <div class="topActions">
+        <button id="openCameraBtn" class="primary">Open Camera</button>
+        <button id="retakeBtn" class="hidden">Retake</button>
+      </div>
+
+      <div class="previewWrap">
+        <img id="preview" class="preview hidden" alt="Captured document preview" />
+      </div>
+
+      <p id="smallMsg" class="hint hidden"></p>
+
+      <!-- Fallback picker (triggered by 🖼️ in camera modal) -->
+      <input id="fileInput" type="file" accept="image/*" capture="environment" />
+    </div>
+
+    <!-- ERROR SCREEN -->
+    <div id="errorScreen" class="center hidden">
+      <div class="emoji">⚠️</div>
+      <h1 style="color: var(--danger);">Something went wrong</h1>
+      <p id="errorText">Unknown error.</p>
+      <div class="topActions">
+        <button id="retryBtn" class="primary">Retry</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Send Bar -->
+  <div class="bottomBar">
+    <button id="sendBtn" class="sendBtn primary" disabled>Send</button>
+  </div>
+
+  <!-- Full-screen Camera -->
+  <div id="camModal" class="camModal hidden" aria-hidden="true">
+    <div class="camTop">
+      <button id="camCloseBtn" title="Close">✕</button>
+      <div></div>
+      <button id="switchCamBtn" title="Switch camera">↻</button>
+    </div>
+
+    <div class="camView">
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="camBottom">
+      <div class="side left"></div>
+      <button id="captureBtn" class="capture" title="Capture"></button>
+      <div class="side right">
+        <button id="pickerBtn" title="Pick from gallery">🖼️</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden">Sent ✅</div>
+
+  <script>
+    // If your API is same server, this is perfect.
+    // Change API_PREFIX if you mount your API elsewhere.
+    const API_PREFIX = "/api";
+
+    function apiUrl(path) {
+      const base = window.location.origin;
+      return base + API_PREFIX + (path.startsWith("/") ? path : `/${path}`);
+    }
+
+    const els = {
+      waitScreen: document.getElementById("waitScreen"),
+      waitReason: document.getElementById("waitReason"),
+      recheckBtn: document.getElementById("recheckBtn"),
+
+      scanScreen: document.getElementById("scanScreen"),
+      openCameraBtn: document.getElementById("openCameraBtn"),
+      retakeBtn: document.getElementById("retakeBtn"),
+      preview: document.getElementById("preview"),
+      smallMsg: document.getElementById("smallMsg"),
+
+      errorScreen: document.getElementById("errorScreen"),
+      errorText: document.getElementById("errorText"),
+      retryBtn: document.getElementById("retryBtn"),
+
+      sendBtn: document.getElementById("sendBtn"),
+
+      camModal: document.getElementById("camModal"),
+      camCloseBtn: document.getElementById("camCloseBtn"),
+      switchCamBtn: document.getElementById("switchCamBtn"),
+      captureBtn: document.getElementById("captureBtn"),
+      pickerBtn: document.getElementById("pickerBtn"),
+
+      video: document.getElementById("video"),
+      canvas: document.getElementById("canvas"),
+      fileInput: document.getElementById("fileInput"),
+
+      toast: document.getElementById("toast"),
+    };
+
+    let stream = null;
+    let facingMode = "environment";
+    let capturedBlob = null;
+
+    function showOnly(screen) {
+      els.waitScreen.classList.add("hidden");
+      els.scanScreen.classList.add("hidden");
+      els.errorScreen.classList.add("hidden");
+      screen.classList.remove("hidden");
+    }
+
+    function showError(msg) {
+      els.errorText.textContent = msg || "Unknown error.";
+      showOnly(els.errorScreen);
+    }
+
+    function showToast(text = "Sent ✅") {
+      els.toast.textContent = text;
+      els.toast.classList.remove("hidden");
+      setTimeout(() => els.toast.classList.add("hidden"), 1400);
+    }
+
+    function setCaptured(blob) {
+      capturedBlob = blob;
+      els.sendBtn.disabled = !capturedBlob;
+
+      if (capturedBlob) {
+        els.preview.src = URL.createObjectURL(capturedBlob);
+        els.preview.classList.remove("hidden");
+        els.retakeBtn.classList.remove("hidden");
+        els.smallMsg.classList.add("hidden");
+      } else {
+        els.preview.classList.add("hidden");
+        els.retakeBtn.classList.add("hidden");
+      }
+    }
+
+    async function checkBoothStatus() {
+      const res = await fetch(apiUrl("/booth/status"), { method: "GET", cache: "no-store" });
+      if (!res.ok) throw new Error(`Status check failed (${res.status})`);
+      return await res.json();
+    }
+
+    async function uploadScan(blob) {
+      const fd = new FormData();
+      fd.append("file", blob, "capture.jpg");
+      fd.append("client_ts", String(Date.now()));
+
+      const res = await fetch(apiUrl("/scan"), { method: "POST", body: fd });
+      const text = await res.text();
+
+      if (!res.ok) throw new Error(`Upload failed (${res.status}): ${text.slice(0, 200)}`);
+
+      // we don't need to show it, but parse to confirm it’s valid JSON if you want
+      try { JSON.parse(text); } catch { /* ignore */ }
+    }
+
+    function openCamModal() {
+      els.camModal.classList.remove("hidden");
+      els.camModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeCamModal() {
+      els.camModal.classList.add("hidden");
+      els.camModal.setAttribute("aria-hidden", "true");
+    }
+
+    function stopCamera() {
+      if (stream) {
+        for (const t of stream.getTracks()) t.stop();
+      }
+      stream = null;
+      els.video.srcObject = null;
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        // Old browser: force picker usage
+        els.smallMsg.textContent = "Camera preview not supported here. Use the gallery button 🖼️.";
+        els.smallMsg.classList.remove("hidden");
+        return;
+      }
+
+      stopCamera();
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode } },
+          audio: false
+        });
+        els.video.srcObject = stream;
+      } catch (err) {
+        els.smallMsg.textContent = "Camera blocked. Use the gallery button 🖼️.";
+        els.smallMsg.classList.remove("hidden");
+      }
+    }
+
+    async function switchCamera() {
+      facingMode = (facingMode === "environment") ? "user" : "environment";
+      await startCamera();
+    }
+
+    async function captureFrame() {
+      if (!stream) return;
+
+      const v = els.video;
+      if (v.videoWidth === 0 || v.videoHeight === 0) return;
+
+      const canvas = els.canvas;
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob) return;
+
+      setCaptured(blob);
+      closeCamModal();
+      // Keep stream running for faster retake; stop if youC:
+      // stopCamera();
+    }
+
+    async function boot() {
+      try {
+        setCaptured(null);
+        els.smallMsg.classList.add("hidden");
+
+        const status = await checkBoothStatus();
+        if (status?.busy) {
+          els.waitReason.textContent = status.reason || "This booth is currently in use.";
+          showOnly(els.waitScreen);
+          stopCamera();
+          return;
+        }
+
+        showOnly(els.scanScreen);
+      } catch (err) {
+        showError(err?.message || String(err));
+      }
+    }
+
+    // UI events
+    els.recheckBtn.addEventListener("click", boot);
+    els.retryBtn.addEventListener("click", boot);
+
+    els.openCameraBtn.addEventListener("click", async () => {
+      openCamModal();
+      await startCamera();
+    });
+
+    els.retakeBtn.addEventListener("click", async () => {
+      setCaptured(null);
+      openCamModal();
+      await startCamera();
+    });
+
+    els.camCloseBtn.addEventListener("click", () => {
+      closeCamModal();
+      // stopCamera(); // enable if you want privacy-first behavior
+    });
+
+    els.switchCamBtn.addEventListener("click", switchCamera);
+    els.captureBtn.addEventListener("click", captureFrame);
+
+    els.pickerBtn.addEventListener("click", () => els.fileInput.click());
+    els.fileInput.addEventListener("change", () => {
+      const file = els.fileInput.files?.[0];
+      if (!file) return;
+      setCaptured(file);
+      closeCamModal();
+    });
+
+    els.sendBtn.addEventListener("click", async () => {
+      if (!capturedBlob) return;
+
+      els.sendBtn.disabled = true;
+      els.sendBtn.textContent = "Sending…";
+
+      try {
+        await uploadScan(capturedBlob);
+        showToast("Sent ✅");
+
+        // reset for next user
+        setCaptured(null);
+        els.sendBtn.textContent = "Send";
+
+      } catch (err) {
+        els.sendBtn.textContent = "Send";
+        els.sendBtn.disabled = !capturedBlob;
+        showError(err?.message || String(err));
+      }
+    });
+
+    window.addEventListener("beforeunload", stopCamera);
+
+    // Start
+    boot();
+  </script>
+</body>
+</html>

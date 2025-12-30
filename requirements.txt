@@ -1,0 +1,9 @@
+flet
+flet-lottie
+flet_desktop
+pillow 
+opencv-python 
+pytesseract
+flask
+pyngrok
+qrcode[pil]
