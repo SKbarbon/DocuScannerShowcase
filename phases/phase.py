@@ -1,5 +1,5 @@
-import flet, flet_lottie, time
-
+import flet, time, flet_lottie
+flet.__dict__["Lottie"] = flet_lottie.Lottie
 
 class Phase (flet.Stack):
     def __init__ (self, phase_name:str, phase_emoji_src: str):
@@ -15,7 +15,7 @@ class Phase (flet.Stack):
                 content=flet.Text(phase_name, size=25, weight=flet.FontWeight.W_600),
                 on_click=self.on_phase_name_clicked
             ),
-            flet_lottie.Lottie(src=phase_emoji_src, width=50, height=50,
+            flet.Lottie(src=phase_emoji_src, width=50, height=50,
                                 animate_scale=flet.Animation(800, flet.AnimationCurve.EASE_OUT_EXPO),
                                 animate_opacity=flet.Animation(500, flet.AnimationCurve.EASE_OUT))
         ], top=5, left=5)
@@ -37,17 +37,14 @@ class Phase (flet.Stack):
         self.controls.append(self.content_holder)
 
 
-        self.emoji_viewer = flet_lottie.Lottie(
+        self.emoji_viewer = flet.Lottie(
             src=self.phase_emoji_src,
             repeat=True,
             animate=True,
             reverse=False,
-            enable_merge_paths=True,
-            background_loading=True,
 
             width=150,
             height=150,
-            fit=flet.BoxFit.FILL,
 
             on_animation_end=self.on_lottie_anim_end,
 
@@ -130,4 +127,7 @@ class Phase (flet.Stack):
         pass
 
     def on_phase_name_clicked (self, e):
+        pass
+
+    def on_key_press (self, e):
         pass

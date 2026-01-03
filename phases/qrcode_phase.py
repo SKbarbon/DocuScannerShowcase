@@ -5,7 +5,7 @@ import os, flet
 class BarcodePhase (Phase):
     def __init__(self):
         super().__init__(
-            phase_name="Barcode",
+            phase_name="QRCode",
             phase_emoji_src=os.path.join("lotte_emojis", "eyes.json")
         )
     def present(self):
@@ -27,4 +27,14 @@ class BarcodePhase (Phase):
         if self.content_holder.opacity == 0:
             self.show_content()
         else:
+            self.hide_content()
+    
+
+    def on_key_press(self, e):
+        super().on_key_press(e)
+
+        if str(e.key).lower() == "s":
+            self.show_content()
+        
+        if str(e.key).lower() == "h":
             self.hide_content()

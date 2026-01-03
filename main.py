@@ -1,9 +1,13 @@
 from tools.generate_barcode import generate_qr_base64
 from bridge_server.bridgeserver import BridgeServer
+
+from phases.mimic_doc_proc import MimicDocProc
 from phases.phase import Phase
 from phases.qrcode_phase import BarcodePhase
 from phases.data_showcase import DataShowcase
 from phases.idle import IdlePhase
+from phases.not_document import NotDoc
+
 from documentdatascannerAPI import DocumentDataScannerAPI, OCRConfig
 import flet, time, json, threading
 
@@ -62,11 +66,18 @@ class Application:
 
     # Utils
     def process_image (self, image_path):
-        print("Here")
+        mimicp = MimicDocProc(image_path=image_path)
+        self.show_new_phase(mimicp)
+
         api = DocumentDataScannerAPI(OCRConfig(languages="eng", psm=6))
         result_json = api.scan_json(image_path)
-        self.navigate_to_db_showcase(db=result_json)
-        print("Here2")
+
+        time.sleep(3)
+
+        if self.all_keys_start_with_line(json.loads(result_json)):
+            self.navigate_to_nice_try()
+        else:
+            self.navigate_to_db_showcase(db=result_json)
 
     
     def navigate_to_qr_code (self):
@@ -75,6 +86,10 @@ class Application:
     
     def navigate_to_idle (self):
         self.show_new_phase(IdlePhase())
+    
+
+    def navigate_to_nice_try (self):
+        self.show_new_phase(NotDoc())
     
 
     def navigate_to_db_showcase (self, db: dict):
@@ -86,6 +101,18 @@ class Application:
         if str(e.key).lower() == "i":
             self.dropdown_controls.visible = not self.dropdown_controls.visible
             self.dropdown_controls.update()
+        
+        if str(e.key).lower() == "q":
+            self.navigate_to_qr_code()
 
 
-flet.run(Application, assets_dir="assets")
+        if self.current_phase is not None:
+            self.current_phase.on_key_press(e)
+
+
+    # Utils
+    def all_keys_start_with_line(self, d: dict) -> bool:
+        return all(key.startswith("Line_") for key in d)
+
+
+flet.app(Application, assets_dir="assets")

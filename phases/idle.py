@@ -5,7 +5,7 @@ import random, time, threading
 class IdlePhase (Phase):
     def __init__ (self):
         super().__init__(
-            phase_name="Idle",
+            phase_name="",
             phase_emoji_src="lotte_emojis/ghost.json"
         )
 
